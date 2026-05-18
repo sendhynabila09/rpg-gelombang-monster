@@ -26,61 +26,110 @@ public class ArenaPertarungan2 {
             System.out.println("\n--- STATUS MONSTER ---");
 
             for (int i = 0; i < gelombangMonster.length; i++) {
-                System.out.println((i + 1) + ". "
-                        + gelombangMonster[i].namaMusuh
-                        + " (HP: "
-                        + gelombangMonster[i].healthPoint + ")");
+                if (gelombangMonster[i].healthPoint > 0) {
+                    System.out.println((i + 1) + ". "
+                            + gelombangMonster[i].namaMusuh
+                            + " (HP: "
+                            + gelombangMonster[i].healthPoint + ")");
+                } else {
+                    System.out.println((i + 1) + ". "
+                            + gelombangMonster[i].namaMusuh
+                            + " [TEWAS]");
+                }
             }
 
             System.out.println("5. Kabur dari pertarungan");
-
             System.out.print("\nPilih target (1-4) atau 5 untuk kabur: ");
-            int pilihanTarget = input.nextInt();
 
-            if (pilihanTarget == 5) {
-                System.out.println("Anda kabur dari arena...");
-                break;
-            }
+            try {
 
-            if (pilihanTarget < 1 || pilihanTarget > 4) {
-                System.out.println("Pilihan tidak valid!");
-                continue;
-            }
+                int pilihanTarget = Integer.parseInt(input.nextLine());
 
-            System.out.print("Masukkan kekuatan serangan (10-100): ");
-            int power = input.nextInt();
-
-            int indeksMonster = pilihanTarget - 1;
-
-            System.out.println("\n>>> ANDA MENYERANG <<<");
-            gelombangMonster[indeksMonster].terimaDamage(power);
-            if (gelombangMonster[indeksMonster].healthPoint == 0) {
-                System.out.println(gelombangMonster[indeksMonster].namaMusuh + " telah dikalahkan!");
-
-                if (gelombangMonster[indeksMonster] instanceof BisaLoot) {
-                    BisaLoot monsterLoot = (BisaLoot) gelombangMonster[indeksMonster];
-                    monsterLoot.jatuhkanItem();
+                if (pilihanTarget == 5) {
+                    System.out.println("Anda lari dari arena...");
+                    break;
                 }
-            }
 
-            System.out.println("\n<<< MONSTER MEMBALAS >>>");
+                if (pilihanTarget < 1 || pilihanTarget > 4) {
+                    throw new Exception("Pilihan tidak valid!");
+                }
 
-            for (int i = 0; i < gelombangMonster.length; i++) {
+                int indeksMonster = pilihanTarget - 1;
 
-                if (gelombangMonster[i].healthPoint > 0) {
+                if (gelombangMonster[indeksMonster].healthPoint <= 0) {
+                    throw new TargetMatiException(
+                            "Tindakan Ilegal: Tidak bisa menyerang monster yang sudah mati!");
+                }
 
-                    Musuh2 monsterAktif = gelombangMonster[i];
-                    monsterAktif.suaraKhas();
+                System.out.print("Masukkan kekuatan serangan Anda (10-100): ");
+                int power = Integer.parseInt(input.nextLine());
 
-                    if (monsterAktif instanceof BisaTerbang) {
-                        System.out.println("[PERINGATAN! SERANGAN UDARA TERDETEKSI]");
-                        BisaTerbang monsterTerbang = (BisaTerbang) monsterAktif;
-                        monsterTerbang.lepasLandas();
-                        monsterTerbang.seranganUdara();
-                    } else {
-                        monsterAktif.serangPemain();
+                if (power < 10 || power > 100) {
+                    throw new SeranganTidakValidException(
+                            "Kekuatan serangan harus antara 10 dan 100!");
+                }
+
+                System.out.println("\n>>> HASIL SERANGAN ANDA <<<");
+                gelombangMonster[indeksMonster].terimaDamage(power);
+
+                if (gelombangMonster[indeksMonster].healthPoint == 0) {
+                    System.out.println(
+                            gelombangMonster[indeksMonster].namaMusuh + " telah dikalahkan!");
+
+                    if (gelombangMonster[indeksMonster] instanceof BisaLoot) {
+                        BisaLoot monsterLoot = (BisaLoot) gelombangMonster[indeksMonster];
+                        monsterLoot.jatuhkanItem();
                     }
                 }
+
+                System.out.println("\n<<< MONSTER MEMBALAS >>>");
+
+                for (int i = 0; i < gelombangMonster.length; i++) {
+
+                    if (gelombangMonster[i].healthPoint > 0) {
+
+                        Musuh2 monsterAktif = gelombangMonster[i];
+                        monsterAktif.suaraKhas();
+
+                        if (monsterAktif instanceof BisaTerbang) {
+                            System.out.println("[PERINGATAN! SERANGAN UDARA]");
+                            BisaTerbang monsterTerbang = (BisaTerbang) monsterAktif;
+                            monsterTerbang.lepasLandas();
+                            monsterTerbang.seranganUdara();
+                        } else {
+                            monsterAktif.serangPemain();
+                        }
+                    }
+                }
+
+            } 
+
+            catch (TargetMatiException e) {
+                System.out.println("ERROR: " + e.getMessage());
+                System.out.println("Tekan ENTER untuk lanjut...");
+                input.nextLine();
+            }
+
+            catch (SeranganTidakValidException e) {
+                System.out.println("KESALAHAN GAME: " + e.getMessage());
+                System.out.println("Tekan ENTER untuk lanjut...");
+                input.nextLine();
+            }
+        
+            catch (NumberFormatException e) {
+                System.out.println("INPUT HARUS ANGKA!");
+                System.out.println("Tekan ENTER untuk lanjut...");
+                input.nextLine();
+            } 
+        
+            catch (Exception e) {
+                System.out.println("ERROR UMUM: " + e.getMessage());
+                System.out.println("Tekan ENTER untuk lanjut...");
+                input.nextLine();
+            } 
+        
+            finally {
+                System.out.println("[SISTEM] Giliran selesai diproses.\n");
             }
         }
 
@@ -93,8 +142,7 @@ public class ArenaPertarungan2 {
         }
 
         if (semuaMati) {
-            System.out.println("\nSELAMAT! Anda telah menyapu bersih gelombang monster ini!");
-            isBermain = false;
+            System.out.println("\nSELAMAT! Anda telah menyapu bersih semua monster!");
         }
 
         input.close();
